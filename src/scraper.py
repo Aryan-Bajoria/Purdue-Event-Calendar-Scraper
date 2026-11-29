@@ -1,10 +1,8 @@
 import requests
 import json
+import csv
+from pathlib import Path
 from datetime import datetime, time
-
-#TODO: Add comments for each function and a few to explain important parts
-#TODO: Explain a few of the presets in the config.json file
-#TODO: Give the user iptions to set up the config.json file by listing things in the readme and python: i.e. what the fields can be
 
 """
 Scraper.py
@@ -14,6 +12,7 @@ Finds your preferences from a config file.
 Matches your preferences to the events.
 Saves relevant events as a csv file on your desktop.
 """
+
 def parse_time(time_str):
     """
     Parses a 24 hour timestring into a datetime object.
@@ -29,19 +28,25 @@ def parse_time(time_str):
     """
     return datetime.strptime(time_str, "%H:%M").time()
 
+
 def check_time_preferences(event_instances, time_preferences):
     """
-    Parses a 24 hour timestring into a datetime object.
-    
+    Checks if any of the event timings are within a user's time preferences
+
     Args:
-        time_str: The string to be converted.
-    
+        event_instances: A list of event instance dictionaries.
+        time_preferences: A disctionary with optional weekdays and weekends 
+            preference options for the user.
+
     Returns:
-        The converted datetime object.
-    
+        True if atleast one of the event start timings lands within the user's
+        preference window, if provided. Also returns True f the time preferences are not provided.
+        Otherwise returns False.
+
     Raises:
-        ValueError: If the format is invalid.
+        ValueError: If a start or end time is not in valid "HH:MM" format.
     """
+
     if not event_instances or not time_preferences:
         return True
 
@@ -74,21 +79,39 @@ def check_time_preferences(event_instances, time_preferences):
 
         if pref_start <= event_time <= pref_end:
             return True
-        
     return False
-## Add negative event type searches too, say if the user doesn't want to go to a certain type of event
-## Convert all relevant fields to text, so that the search is consistent
+
+
 def match_search(
     search_words,
     omit_event_types,
     omit_event_words,
     event,
-    event_type = None,
     audience = None,
     keywords = None,
     event_preferences = None,
     time_preferences = None
     ):
+    """
+    Matches events against user preferences
+
+    Args:
+        search_words: A list of words of user-interest to search for.
+        omit_event_types: A list of event types to omit from the results.
+        omit_event_words: A list of words to omit from the results.
+        event: The event object being matched to user preferences.
+        audience: Optional string/list specifying the event audience(s).
+        keywords: Disctionary with include/exclude wordlists.
+        event_preferences: Optional dictionary specifying the event type(s).
+        time_preferences: Optional dictionary with "weekdays" and "weekends" time periods specifying the time preferences.
+
+    Returns:
+        True if the event matches on all criteria, False otherwise.
+
+    Raises:
+        ValueError: if time_preferences not in proper format
+    
+    """
 
     filters = event.get("filters", {})
     keywords = keywords or {}
@@ -132,15 +155,7 @@ def match_search(
     if any(et in omitted_types for et in event_types):
         return False
     
-    if event_type:
-        target_types = (
-            [t.lower() for t in event_type]
-            if isinstance(event_type, list)
-            else [event_type.lower()]
-        )
-        if not any(et in target_types for et in event_types):
-            return False
-    elif event_preferences:
+    if event_preferences:
         preferred_types = [t.lower() for t in event_preferences.get("preferred_event_types", [])]
         if preferred_types and not any(et in preferred_types for et in event_types):
             return False
@@ -149,12 +164,27 @@ def match_search(
         return False
     return True
 
-def load_config(config_path = "../config.json"):
+def load_config(config_path = "config.json"):
+    """
+    Loads the config.json file
+
+    Args:
+        config_path: Path to the config.json file
+    
+    Returns:
+        Loaded config file as a python dictionary object.
+    
+    Raises:
+        FileNotFoundError: If the config file does not exist at the config path
+        json.JSONDecodeError: If the config file contains invalid json.  
+    """
     with open(config_path, "rt", encoding = "utf-8") as file:
         return json.load(file)
 
+
 def main():
-    config = load_config("config.json")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    config = load_config(BASE_DIR / "config.json")
 
     API_URL = "https://events.purdue.edu/api/2/events?days=7&pp=100" # Fetches events for the next seven days
     response = requests.get(API_URL)
@@ -182,7 +212,30 @@ def main():
         ):
             filtered_events.append(event)
 
-    print(filtered_events_titles)
+    output_config = config.get("output", {})
+    output_dir = Path(output_config.get("directory", ".")).expanduser()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_file = output_dir / output_config.get("filename", "events.csv")
+
+    fields = ["Title", "Start Time", "End Time", "Location", "Link"]
+    with open(output_file, "wt", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+
+        for event in filtered_events:
+            instances = event.get("event_instances", [])
+            first_instance = instances[0].get("event_instance", {}) if instances else {}
+
+            writer.writerow({
+                "Title" : event.get("title", ""),
+                "Start Time" : first_instance.get("start", ""),
+                "End Time" : "All Day" if first_instance.get("all_day") else (first_instance.get("end") or ""),
+                "Location" : event.get("location_name") or "",
+                "Link" : event.get("localist_url", "")
+            })
+
+    print(f"Saved {len(filtered_events)} events to {output_dir}")
+
 
 if __name__ == "__main__":
     main()
