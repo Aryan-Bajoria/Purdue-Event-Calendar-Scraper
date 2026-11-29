@@ -78,8 +78,8 @@ python3 src.event_attendance_tracker
 
 ## Roadmap
 
-- [ ] Set up an event attendance tracking system.
-- [ ] Set up notes for attended events.
+- [x] Set up an event attendance tracking system.
+- [x] Set up notes for attended events.
 - [ ] Link to Google calendar
 
 
