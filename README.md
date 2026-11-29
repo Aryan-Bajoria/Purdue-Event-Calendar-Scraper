@@ -15,7 +15,7 @@ The project fetches events for the next week from the Purdue events calendar API
 ## Tech Stack
 
 - **Language:** Python
-- **Libraries:** requests, json, os, pathlib
+- **Libraries:** requests, pathlib, shutil
 - **External tools:** cron, Purdue Brand Studio API
 
 ## Setup
@@ -53,7 +53,7 @@ Add relevant, excluded keywords, and output directory in config.json
 ### 5. Run the test Suite
 
 ```bash
-python3 -m unittest discover -s tests
+pytest
 ```
 
 ### 6. Automate weekly cron runs
@@ -69,6 +69,11 @@ Run the script manually
 
 ```bash
 python3 -m src.scraper
+```
+
+Use the event attendance tracker
+```bash
+python3 src.event_attendance_tracker
 ```
 
 ## Roadmap

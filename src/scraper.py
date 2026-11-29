@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import datetime, time
 
 """
-Scraper.py
+Scraper
 
 Uses the Purdue Events Calendar API to fetch events from the next 7 days.
 Finds your preferences from a config file.
