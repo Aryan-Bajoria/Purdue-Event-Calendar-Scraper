@@ -1,10 +1,12 @@
 {
     "keywords" : {
         "include" : [
-            "Men"
+            "Tennis",
+            "Soccer",
+            "Basketball"
         ],
         "exclude" : [
-            "Technology"
+            "Academics"
         ]
     },
 

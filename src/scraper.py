@@ -68,15 +68,15 @@ def check_time_preferences(event_instances, time_preferences):
         is_weekend = start_date.weekday() >= 5
         day_prefs = weekends if is_weekend else weekdays
 
-        if not day_prefs:
+        if not day_prefs or not day_prefs.get("enabled", True):
             continue
 
         if instance.get("all_day"):
             return True
 
         event_time = start_date.time()
-        pref_start = parse_time(day_prefs["start"]) if day_prefs.get("start") else time.min
-        pref_end = parse_time(day_prefs["end"]) if day_prefs.get("end") else time.max
+        pref_start = parse_time(day_prefs["start_time"]) if day_prefs.get("start_time") else time.min
+        pref_end = parse_time(day_prefs["end_time"]) if day_prefs.get("end_time") else time.max
 
         if pref_start <= event_time <= pref_end:
             return True
@@ -188,7 +188,7 @@ def main():
     config = load_config(BASE_DIR / "config.json")
 
     API_URL = "https://events.purdue.edu/api/2/events?days=7&pp=100" # Fetches events for the next seven days
-    response = requests.get(API_URL)
+    response = requests.get(API_URL, timeout=15)
     response.raise_for_status()
     data = response.json()
 
@@ -206,7 +206,7 @@ def main():
             omit_event_types = config.get("omit_event_types"),
             omit_event_words = config.get("omit_event_words"),
             event = event,
-            audience = config.get("audience"),
+            audience = config.get("audience_type"),
             keywords = config.get("keywords"),
             event_preferences = config.get("event_preferences"),
             time_preferences = config.get("time_preferences"),
