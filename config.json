@@ -11,8 +11,7 @@
     "event_preferences" : {
         "preferred_event_types" : [
 
-        ],
-        "include_other_event_types" : true
+        ]
     },
 
     "audience_type" : [
