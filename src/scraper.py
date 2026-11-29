@@ -1,6 +1,7 @@
 import requests
 import json
 import csv
+import shutil
 from pathlib import Path
 from datetime import datetime, time
 
@@ -233,6 +234,11 @@ def main():
                 "Location" : event.get("location_name") or "",
                 "Link" : event.get("localist_url", "")
             })
+
+    # Makes a copy in the data directory for easier access by the attendance tracker
+    data_dir = BASE_DIR / "data"
+    data_dir.mkdir(exist_ok=True)
+    shutil.copy2(output_file, data_dir / "latest_events.csv")
 
     print(f"Saved {len(filtered_events)} events to {output_dir}")
 
